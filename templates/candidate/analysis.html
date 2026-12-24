@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}Analysis — {{ job.title }}{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  .score-ring-wrap{position:relative;width:160px;height:160px;margin:0 auto;}
+  .score-ring-wrap svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:10;}
+  .ring-fill{fill:none;stroke-width:10;stroke-linecap:round;
+             stroke-dasharray:440;stroke-dashoffset:440;
+             transition:stroke-dashoffset 2s cubic-bezier(.4,0,.2,1);}
+  .score-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .chart-box{position:relative;height:220px;}
+  .sug-card{border-left:3px solid #8b5cf6;padding:12px 16px;
+            background:rgba(139,92,246,.08);border-radius:0 12px 12px 0;
+            margin-bottom:8px;transition:all .2s;}
+  .sug-card:hover{background:rgba(139,92,246,.15);}
+  .ring-green .ring-fill{stroke:#22c55e;} .ring-yellow .ring-fill{stroke:#eab308;}
+  .ring-orange .ring-fill{stroke:#f97316;} .ring-red .ring-fill{stroke:#ef4444;}
+  .ring-green .score-num{color:#4ade80;} .ring-yellow .score-num{color:#facc15;}
+  .ring-orange .score-num{color:#fb923c;} .ring-red .score-num{color:#f87171;}
+</style>
+{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-10">
+
+  <!-- Top nav -->
+  <div class="flex flex-wrap gap-3 justify-between items-center mb-8 fade-up">
+    <a href="{{ url_for('browse_jobs') }}" class="btn-secondary rounded-xl px-5 py-2.5 text-sm">← Browse Jobs</a>
+    <div class="flex gap-3">
+      <a href="{{ url_for('download_report', analysis_id=analysis.id) }}"
+         class="btn-success rounded-xl px-5 py-2.5 text-sm font-bold">⬇ Download PDF Report</a>
+      <a href="{{ url_for('analysis_history') }}" class="btn-secondary rounded-xl px-5 py-2.5 text-sm">📋 History</a>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="text-center mb-10 fade-up d2">
+    <h1 class="font-display text-4xl font-extrabold mb-2">
+      Analysis <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">Results</span>
+    </h1>
+    <p class="text-gray-400 text-sm">{{ resume.filename }} vs <strong class="text-purple-300">{{ job.title }}</strong> @ {{ job.company }}</p>
+    <p class="text-xs text-gray-500 mt-1">Analyzed on {{ analysis.created_at.strftime('%d %b %Y, %H:%M UTC') }}</p>
+  </div>
+
+  <!-- ROW 1: Score + Breakdown -->
+  <div class="grid md:grid-cols-2 gap-6 mb-6">
+
+    <!-- Score Ring -->
+    <div class="glass rounded-3xl p-8 card fade-up d3 ring-{{ analysis.score_color }}">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">🎯 Overall Match Score</h2>
+      <div class="score-ring-wrap">
+        <svg viewBox="0 0 160 160" width="160" height="160">
+          <circle class="ring-bg" cx="80" cy="80" r="70"/>
+          <circle class="ring-fill" cx="80" cy="80" r="70" id="scoreRing"/>
+        </svg>
+        <div class="score-text">
+          <span class="score-num font-display font-extrabold text-4xl" id="scoreDisplay">0</span>
+          <span class="text-gray-400 text-xs mt-1">out of 100</span>
+        </div>
+      </div>
+      <div class="text-center mt-5">
+        <p class="font-display font-bold text-2xl score-{{ analysis.score_color }}">{{ analysis.score_label }}</p>
+        <p class="text-gray-400 text-sm mt-1">Multi-Factor ATS Score</p>
+      </div>
+    </div>
+
+    <!-- Breakdown Table -->
+    <div class="glass rounded-3xl p-8 card fade-up d4">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">📊 Score Breakdown</h2>
+      <div class="space-y-4">
+        {% set rows = [
+          ('Text Similarity (TF-IDF)', analysis.text_similarity, 'from-indigo-500 to-indigo-400', '30%'),
+          ('Skill Match Score',         analysis.skill_score,      'from-purple-500 to-purple-400', '35%'),
+          ('Keyword Coverage',          analysis.keyword_score,    'from-cyan-500 to-cyan-400',     '20%'),
+          ('Resume Content Score',      analysis.content_score,    'from-emerald-500 to-emerald-400','10%'),
+          ('Experience Match',          analysis.experience_score, 'from-orange-500 to-orange-400', '5%'),
+          ('Education Match (display)', analysis.education_score,  'from-pink-500 to-pink-400',     '—'),
+        ] %}
+        {% for label, val, grad, wt in rows %}
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-gray-400">{{ label }} <span class="text-gray-600 ml-1">(wt: {{ wt }})</span></span>
+            <span class="font-bold text-purple-300">{{ val }}%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill bg-gradient-to-r {{ grad }}" data-width="{{ val }}"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <p class="text-xs text-gray-600 mt-4">Note: Weights are project-defined for academic demonstration and are not scientifically validated.</p>
+    </div>
+  </div>
+
+  <!-- ROW 2: Charts -->
+  <div class="grid md:grid-cols-2 gap-6 mb-6">
+    <div class="glass rounded-3xl p-8 card fade-up d5">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">📈 Score Components Chart</h2>
+      <div class="chart-box"><canvas id="barChart"></canvas></div>
+    </div>
+    <div class="glass rounded-3xl p-8 card fade-up d5">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">🥧 Skills Overview</h2>
+      <div class="chart-box"><canvas id="pieChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 3: Role + Skills -->
+  <div class="grid md:grid-cols-2 gap-6 mb-6">
+
+    <!-- Role Analysis -->
+    <div class="glass rounded-3xl p-8 card fade-up d6">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">🔍 Role Analysis</h2>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-center">
+          <p class="text-xs text-gray-400 mb-2">Resume Profile</p>
+          <span class="tag tag-blue font-semibold">{{ analysis.resume_role }}</span>
+        </div>
+        <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-center">
+          <p class="text-xs text-gray-400 mb-2">Job Role</p>
+          <span class="tag tag-green font-semibold">{{ analysis.job_role }}</span>
+        </div>
+      </div>
+      {% if analysis.resume_role == analysis.job_role %}
+      <div class="p-4 rounded-xl bg-green-500/10 border border-green-500/20 text-green-300 text-sm">
+        ✅ Your profile aligns with the target job role.
+      </div>
+      {% else %}
+      <div class="p-4 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-yellow-300 text-sm">
+        ⚠️ Profile role mismatch. Consider tailoring your resume's summary section.
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Skills -->
+    <div class="glass rounded-3xl p-8 card fade-up d6">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">⚡ Skills Analysis</h2>
+      <p class="text-xs text-gray-400 uppercase tracking-wider mb-2">✅ Matching Skills ({{ analysis.matching_skills|length }})</p>
+      <div class="mb-4">
+        {% for sk in analysis.matching_skills %}
+        <span class="tag tag-green">✓ {{ sk }}</span>
+        {% else %}
+        <span class="text-gray-500 text-xs">No matching skills found in JD.</span>
+        {% endfor %}
+      </div>
+      <p class="text-xs text-gray-400 uppercase tracking-wider mb-2">❌ Missing Skills ({{ analysis.missing_skills|length }})</p>
+      <div>
+        {% for sk in analysis.missing_skills %}
+        <span class="tag tag-red">✗ {{ sk }}</span>
+        {% else %}
+        <span class="tag tag-green">✓ All JD skills covered!</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 4: Keywords -->
+  <div class="glass rounded-3xl p-8 card fade-up d7 mb-6">
+    <h2 class="font-display font-bold text-lg mb-5 text-purple-200">🔑 Keyword Analysis</h2>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div>
+        <p class="text-xs text-gray-400 uppercase tracking-wider mb-2">JD Top Keywords</p>
+        {% for kw in analysis.job.description | default('') | wordcount %}{% endfor %}
+        <p class="text-xs text-gray-500 mb-2">Keywords extracted from job description using TF-IDF:</p>
+        <div>
+          {% set jd_kw = analysis.missing_keywords + [] %}
+          <span class="text-xs text-gray-400">(see missing keywords column)</span>
+        </div>
+      </div>
+      <div>
+        <p class="text-xs text-gray-400 uppercase tracking-wider mb-2">⚠️ Missing Keywords ({{ analysis.missing_keywords|length }})</p>
+        {% for kw in analysis.missing_keywords %}
+        <span class="tag tag-yellow">{{ kw }}</span>
+        {% else %}
+        <span class="tag tag-green">✓ No critical keywords missing!</span>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 5: Suggestions + Resources -->
+  <div class="grid md:grid-cols-2 gap-6 mb-6">
+    <div class="glass rounded-3xl p-8 card fade-up d8">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">💡 AI Suggestions</h2>
+      {% for sug in analysis.suggestions %}
+      <div class="sug-card"><p class="text-gray-200 text-sm leading-relaxed">{{ sug }}</p></div>
+      {% else %}
+      <p class="text-gray-400 text-sm">No suggestions generated. Your resume scores well!</p>
+      {% endfor %}
+    </div>
+    <div class="glass rounded-3xl p-8 card fade-up d8">
+      <h2 class="font-display font-bold text-lg mb-5 text-purple-200">🎓 Learning Resources</h2>
+      {% for res in analysis.resources %}
+      <a href="{{ res.url }}" target="_blank" rel="noopener"
+         class="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/8 mb-2 hover:border-purple-500/40 hover:bg-purple-500/10 transition-all group">
+        <span class="text-red-400 text-xl">▶</span>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-semibold text-gray-200 group-hover:text-purple-200 transition-colors">{{ res.skill }}</p>
+          <p class="text-xs text-gray-500">YouTube Tutorial</p>
+        </div>
+        <span class="text-gray-500 group-hover:text-purple-400 transition-colors text-xs">→</span>
+      </a>
+      {% else %}
+      <div class="text-center py-8">
+        <p class="text-3xl mb-2">🏆</p>
+        <p class="text-green-400 font-semibold text-sm">Excellent skill coverage!</p>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Download CTA -->
+  <div class="glass rounded-3xl p-8 text-center fade-up d9">
+    <p class="text-2xl mb-2">📥</p>
+    <h3 class="font-display font-bold text-xl mb-2">Download Full Report</h3>
+    <p class="text-gray-400 text-sm mb-5">Get a detailed PDF with all scores, skills, keywords, suggestions, and learning resources.</p>
+    <a href="{{ url_for('download_report', analysis_id=analysis.id) }}"
+       class="btn-success inline-block rounded-2xl px-10 py-3.5 font-display font-bold text-white">
+      ⬇ Download PDF Report
+    </a>
+  </div>
+
+</div>
+
+<script>
+  // Score ring animation
+  const scoreVal = {{ analysis.final_score }};
+  const circ = 2 * Math.PI * 70;
+  const ring = document.getElementById('scoreRing');
+  const disp = document.getElementById('scoreDisplay');
+  ring.style.strokeDasharray = circ;
+  ring.style.strokeDashoffset = circ;
+  let c = 0;
+  const inc = scoreVal / (2000 / 16);
+  const timer = setInterval(()=>{
+    c = Math.min(c + inc, scoreVal);
+    disp.textContent = Math.round(c);
+    ring.style.strokeDashoffset = circ - (c / 100) * circ;
+    if(c >= scoreVal) clearInterval(timer);
+  }, 16);
+
+  // Progress bars
+  document.querySelectorAll('.progress-fill[data-width]').forEach(b=>{
+    setTimeout(()=>{ b.style.width = b.dataset.width + '%'; }, 300);
+  });
+
+  // Charts
+  const bd = {
+    text:    {{ analysis.text_similarity }},
+    skill:   {{ analysis.skill_score }},
+    keyword: {{ analysis.keyword_score }},
+    content: {{ analysis.content_score }},
+    exp:     {{ analysis.experience_score }},
+    final:   {{ analysis.final_score }}
+  };
+
+  new Chart(document.getElementById('barChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['Final Score','Text Sim.','Skill Score','Keyword','Content','Experience'],
+      datasets: [{
+        data: [bd.final, bd.text, bd.skill, bd.keyword, bd.content, bd.exp],
+        backgroundColor: ['rgba(99,102,241,.8)','rgba(139,92,246,.8)','rgba(6,182,212,.8)','rgba(16,185,129,.8)','rgba(249,115,22,.8)','rgba(236,72,153,.8)'],
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 1500, easing: 'easeOutQuart' },
+      plugins: { legend: { display: false },
+        tooltip: { backgroundColor: 'rgba(15,12,41,.9)', callbacks: { label: ctx=>` ${ctx.parsed.y}%` } }
+      },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { color: 'rgba(255,255,255,.5)', callback: v=>v+'%' }, grid: { color: 'rgba(255,255,255,.05)' } },
+        x: { ticks: { color: 'rgba(255,255,255,.6)', font: { size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+
+  const matched = {{ analysis.matching_skills|length }};
+  const missing = {{ analysis.missing_skills|length }};
+  const resumeOnly = Math.max(0, {{ resume.skills|length }} - matched);
+  new Chart(document.getElementById('pieChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Matched Skills','Missing Skills','Resume-Only Skills'],
+      datasets: [{
+        data: [matched||1, missing, resumeOnly],
+        backgroundColor: ['rgba(16,185,129,.8)','rgba(239,68,68,.8)','rgba(99,102,241,.8)'],
+        borderWidth: 1.5, hoverOffset: 8
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '65%',
+      animation: { duration: 1500 },
+      plugins: {
+        legend: { position: 'bottom', labels: { color: 'rgba(255,255,255,.7)', padding: 12, font: { size: 11 } } },
+        tooltip: { backgroundColor: 'rgba(15,12,41,.9)' }
+      }
+    }
+  });
+</script>
+{% endblock %}

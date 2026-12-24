@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Job' if job else 'Post New Job' }}{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-10">
+  <div class="mb-8 fade-up">
+    <a href="{{ url_for('recruiter_jobs') }}" class="text-xs text-gray-400 hover:text-purple-300">← Back to Jobs</a>
+    <h1 class="font-display font-extrabold text-3xl mt-2">{{ 'Edit Job' if job else 'Post New Job' }}</h1>
+    <p class="text-gray-400 text-sm mt-1">
+      {{ 'Update job posting details.' if job else 'Fill in the details to post a new job opening.' }}
+    </p>
+  </div>
+
+  <div class="glass rounded-3xl p-8 fade-up d2">
+    <form method="POST"
+          action="{{ url_for('edit_job', job_id=job.id) if job else url_for('create_job') }}"
+          data-loading="{{ 'Updating job…' if job else 'Posting job…' }}">
+
+      <div class="grid md:grid-cols-2 gap-5 mb-5">
+        <div>
+          <label class="block text-sm font-medium text-purple-200 mb-2">Job Title *</label>
+          <input type="text" name="title" required placeholder="e.g. Data Analyst"
+                 class="form-input" value="{{ job.title if job else form_data.get('title','') }}"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-purple-200 mb-2">Company Name *</label>
+          <input type="text" name="company" required placeholder="e.g. TechCorp Solutions"
+                 class="form-input" value="{{ job.company if job else form_data.get('company','') }}"/>
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-purple-200 mb-2">Job Description *</label>
+        <textarea name="description" required rows="7"
+                  placeholder="Describe responsibilities, requirements, qualifications, and tech stack…"
+                  class="form-input resize-none">{{ job.description if job else form_data.get('description','') }}</textarea>
+        <p class="text-xs text-gray-500 mt-1">💡 More detail = more accurate candidate matching</p>
+      </div>
+
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-purple-200 mb-2">Required Skills <span class="text-gray-500">(comma-separated)</span></label>
+        <input type="text" name="required_skills"
+               placeholder="Python, SQL, Pandas, Power BI, Machine Learning"
+               class="form-input"
+               value="{{ job.required_skills | join(', ') if job else form_data.get('required_skills','') }}"/>
+      </div>
+
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-purple-200 mb-2">Preferred Skills <span class="text-gray-500">(comma-separated)</span></label>
+        <input type="text" name="preferred_skills"
+               placeholder="Tableau, Airflow, Docker"
+               class="form-input"
+               value="{{ job.preferred_skills | join(', ') if job else form_data.get('preferred_skills','') }}"/>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5 mb-5">
+        <div>
+          <label class="block text-sm font-medium text-purple-200 mb-2">Education Requirement</label>
+          <input type="text" name="education_req"
+                 placeholder="B.Tech / MCA / B.Sc in Computer Science"
+                 class="form-input"
+                 value="{{ job.education_req if job else form_data.get('education_req','') }}"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-purple-200 mb-2">Experience Requirement</label>
+          <input type="text" name="experience_req"
+                 placeholder="2+ years / Fresher welcome"
+                 class="form-input"
+                 value="{{ job.experience_req if job else form_data.get('experience_req','') }}"/>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5 mb-8">
+        <div>
+          <label class="block text-sm font-medium text-purple-200 mb-2">Location</label>
+          <input type="text" name="location"
+                 placeholder="Bengaluru / Remote / Noida"
+                 class="form-input"
+                 value="{{ job.location if job else form_data.get('location','') }}"/>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-purple-200 mb-2">Employment Type</label>
+          <select name="employment_type" class="form-input">
+            {% for t in ['Full-time', 'Part-time', 'Contract', 'Internship', 'Remote'] %}
+            <option value="{{ t }}" {% if (job and job.employment_type == t) or form_data.get('employment_type') == t %}selected{% endif %}>{{ t }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="flex gap-3">
+        <button type="submit" class="btn-primary flex-1 py-3 rounded-2xl font-display font-bold text-base">
+          {{ '✓ Update Job' if job else '🚀 Post Job' }}
+        </button>
+        <a href="{{ url_for('recruiter_jobs') }}" class="btn-secondary rounded-2xl px-6 py-3 font-semibold text-sm">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

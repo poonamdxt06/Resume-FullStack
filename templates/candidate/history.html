@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Analysis History{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10">
+  <div class="flex items-center justify-between mb-8 fade-up">
+    <div>
+      <a href="{{ url_for('candidate_dashboard') }}" class="text-xs text-gray-400 hover:text-purple-300">← Dashboard</a>
+      <h1 class="font-display font-extrabold text-3xl mt-2">Analysis History</h1>
+      <p class="text-gray-400 text-sm mt-1">{{ analyses|length }} total analyses</p>
+    </div>
+    <a href="{{ url_for('browse_jobs') }}" class="btn-primary rounded-xl px-5 py-2.5 text-sm font-bold">+ New Analysis</a>
+  </div>
+
+  {% if analyses %}
+  <div class="glass rounded-3xl overflow-hidden fade-up d2">
+    <table class="data-table w-full">
+      <thead>
+        <tr>
+          <th>Job</th>
+          <th>Resume</th>
+          <th>Final Score</th>
+          <th>Skills</th>
+          <th>Keywords</th>
+          <th>Date</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in analyses %}
+        <tr class="hover:bg-white/3 transition-colors">
+          <td>
+            <p class="font-medium text-gray-200 text-sm">{{ a.job.title }}</p>
+            <p class="text-gray-500 text-xs">{{ a.job.company }}</p>
+          </td>
+          <td>
+            <p class="text-gray-400 text-xs truncate max-w-[120px]">{{ a.resume.filename }}</p>
+          </td>
+          <td>
+            <span class="score-badge score-{{ a.score_color }} text-sm font-bold">
+              {{ a.final_score }}%
+            </span>
+            <p class="text-xs text-gray-500 mt-1">{{ a.score_label }}</p>
+          </td>
+          <td class="text-xs text-gray-300">{{ a.skill_score }}%</td>
+          <td class="text-xs text-gray-300">{{ a.keyword_score }}%</td>
+          <td class="text-xs text-gray-400">{{ a.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <div class="flex gap-2">
+              <a href="{{ url_for('analysis_result', analysis_id=a.id) }}"
+                 class="btn-secondary rounded-lg px-3 py-1 text-xs">View</a>
+              <a href="{{ url_for('download_report', analysis_id=a.id) }}"
+                 class="btn-success rounded-lg px-3 py-1 text-xs">PDF</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Summary cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 fade-up d3">
+    {% set scores = analyses | map(attribute='final_score') | list %}
+    {% set avg = (scores | sum / scores | length) | round(1) if scores else 0 %}
+    {% set best = scores | max if scores else 0 %}
+    {% for val, label, color in [
+      (avg ~ '%', 'Average Score', 'indigo'),
+      (best ~ '%', 'Best Score', 'green'),
+      (analyses | length, 'Total Analyses', 'purple'),
+      (analyses | map(attribute='job_id') | list | unique | list | length, 'Jobs Analyzed', 'cyan')
+    ] %}
+    <div class="glass rounded-2xl p-4 text-center card">
+      <div class="font-display font-extrabold text-2xl text-{{ color }}-400">{{ val }}</div>
+      <div class="text-gray-400 text-xs mt-1">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="glass rounded-3xl p-16 text-center fade-up d2">
+    <p class="text-5xl mb-4">📊</p>
+    <h3 class="font-display font-bold text-xl mb-2">No analyses yet</h3>
+    <p class="text-gray-400 text-sm mb-6">Browse available jobs and analyze your resume against them to build your history.</p>
+    <a href="{{ url_for('browse_jobs') }}" class="btn-primary inline-block rounded-xl px-8 py-3 font-bold">Browse Jobs</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

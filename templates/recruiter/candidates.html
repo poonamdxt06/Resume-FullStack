@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}All Candidates{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10">
+  <div class="flex items-center justify-between mb-8 fade-up">
+    <div>
+      <a href="{{ url_for('recruiter_dashboard') }}" class="text-xs text-gray-400 hover:text-purple-300">← Dashboard</a>
+      <h1 class="font-display font-extrabold text-3xl mt-2">All Candidates</h1>
+      <p class="text-gray-400 text-sm mt-1">{{ candidates|length }} registered candidates</p>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="glass rounded-2xl p-4 mb-6 fade-up d2">
+    <form method="GET" action="{{ url_for('all_candidates') }}" class="flex gap-3">
+      <input type="text" name="search" value="{{ search }}" placeholder="Search by name or email…"
+             class="form-input flex-1 py-2"/>
+      <button type="submit" class="btn-primary rounded-xl px-5 py-2 text-sm font-semibold">Search</button>
+      {% if search %}
+      <a href="{{ url_for('all_candidates') }}" class="btn-secondary rounded-xl px-4 py-2 text-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if candidates %}
+  <div class="glass rounded-3xl overflow-hidden fade-up d3">
+    <table class="data-table w-full">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Resumes</th>
+          <th>Analyses</th>
+          <th>Joined</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in candidates %}
+        <tr class="hover:bg-white/3 transition-colors">
+          <td class="text-gray-500 text-xs">{{ loop.index }}</td>
+          <td>
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-sm font-bold text-white">
+                {{ c.name[0].upper() }}
+              </div>
+              <span class="font-medium text-gray-200 text-sm">{{ c.name }}</span>
+            </div>
+          </td>
+          <td class="text-xs text-gray-400">{{ c.email }}</td>
+          <td class="text-xs font-bold text-indigo-400">{{ c.resumes|length }}</td>
+          <td class="text-xs font-bold text-purple-400">{{ c.analyses|length }}</td>
+          <td class="text-xs text-gray-400">{{ c.created_at.strftime('%d %b %Y') }}</td>
+          <td>
+            <a href="{{ url_for('candidate_detail', user_id=c.id) }}"
+               class="btn-secondary rounded-lg px-3 py-1 text-xs">View →</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="glass rounded-3xl p-16 text-center fade-up d2">
+    <p class="text-5xl mb-4">👥</p>
+    <p class="text-gray-300 font-semibold">No candidates found</p>
+    {% if search %}<p class="text-gray-400 text-sm mt-2">Try different search terms.</p>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4 py-16">
+  <div class="w-full max-w-md fade-up">
+    <div class="text-center mb-8">
+      <a href="{{ url_for('landing') }}" class="font-display font-extrabold text-2xl bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">⚡ ResumeAI</a>
+      <h2 class="font-display font-bold text-3xl mt-4 mb-2">Create Account</h2>
+      <p class="text-gray-400 text-sm">Join as a candidate or recruiter</p>
+    </div>
+    <div class="glass rounded-3xl p-8">
+      <form method="POST" action="{{ url_for('register') }}">
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-purple-200 mb-2">Full Name</label>
+          <input type="text" name="name" required placeholder="Your full name"
+                 class="form-input" value="{{ request.form.get('name','') }}"/>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-purple-200 mb-2">Email Address</label>
+          <input type="email" name="email" required placeholder="you@example.com"
+                 class="form-input" value="{{ request.form.get('email','') }}"/>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-purple-200 mb-2">Password <span class="text-gray-500">(min 6 characters)</span></label>
+          <input type="password" name="password" required placeholder="••••••••" class="form-input"/>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-purple-200 mb-2">Confirm Password</label>
+          <input type="password" name="confirm_password" required placeholder="••••••••" class="form-input"/>
+        </div>
+        <div class="mb-6">
+          <label class="block text-sm font-medium text-purple-200 mb-2">I am a…</label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="role-option cursor-pointer">
+              <input type="radio" name="role" value="candidate" class="sr-only peer" checked/>
+              <div class="peer-checked:border-purple-500 peer-checked:bg-purple-500/15 border border-white/15 rounded-xl p-4 text-center transition-all hover:border-purple-400">
+                <div class="text-2xl mb-1">👤</div>
+                <div class="font-display font-semibold text-sm">Candidate</div>
+                <div class="text-xs text-gray-400 mt-1">Upload resume, find jobs</div>
+              </div>
+            </label>
+            <label class="role-option cursor-pointer">
+              <input type="radio" name="role" value="recruiter" class="sr-only peer"/>
+              <div class="peer-checked:border-emerald-500 peer-checked:bg-emerald-500/15 border border-white/15 rounded-xl p-4 text-center transition-all hover:border-emerald-400">
+                <div class="text-2xl mb-1">🏢</div>
+                <div class="font-display font-semibold text-sm">Recruiter</div>
+                <div class="text-xs text-gray-400 mt-1">Post jobs, screen candidates</div>
+              </div>
+            </label>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary w-full py-3 rounded-2xl font-display font-bold text-base">
+          Create Account →
+        </button>
+      </form>
+      <p class="text-center text-sm text-gray-400 mt-6">
+        Already have an account?
+        <a href="{{ url_for('login') }}" class="text-purple-300 hover:text-purple-200 font-medium">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

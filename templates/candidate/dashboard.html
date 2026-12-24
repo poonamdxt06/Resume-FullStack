@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Candidate Dashboard{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-10">
+
+  <!-- Header -->
+  <div class="mb-8 fade-up">
+    <h1 class="font-display font-extrabold text-3xl mb-1">
+      Welcome back, <span class="bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">{{ current_user.name }}</span> 👋
+    </h1>
+    <p class="text-gray-400 text-sm">Here's your resume screening overview</p>
+  </div>
+
+  <!-- Stats row -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8 fade-up d2">
+    {% for val, label, icon, color in [
+      (resumes|length, 'Resumes', '📄', 'indigo'),
+      (total_analyses, 'Analyses', '📊', 'purple'),
+      (avg_score ~ '%', 'Avg Score', '🎯', 'cyan'),
+      (skill_count, 'Skills Detected', '⚡', 'emerald')
+    ] %}
+    <div class="glass rounded-2xl p-5 text-center card">
+      <div class="text-2xl mb-2">{{ icon }}</div>
+      <div class="font-display font-extrabold text-2xl text-{{ color }}-400">{{ val }}</div>
+      <div class="text-gray-400 text-xs mt-1">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-6">
+
+    <!-- Left col -->
+    <div class="md:col-span-2 space-y-6">
+
+      <!-- Latest Resume -->
+      <div class="glass rounded-2xl p-6 card fade-up d3">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display font-bold text-lg text-purple-200">📄 Latest Resume</h2>
+          <a href="{{ url_for('upload_resume') }}" class="btn-primary rounded-xl px-4 py-2 text-xs font-semibold">+ Upload New</a>
+        </div>
+        {% if latest_resume %}
+        <div class="flex items-start gap-4">
+          <div class="text-4xl">📋</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold text-sm truncate">{{ latest_resume.filename }}</p>
+            <p class="text-xs text-gray-400 mt-1">{{ latest_resume.uploaded_at.strftime('%d %b %Y') }}</p>
+            <div class="flex flex-wrap gap-1 mt-2">
+              {% for sk in latest_resume.skills[:8] %}
+              <span class="tag tag-blue">{{ sk }}</span>
+              {% endfor %}
+              {% if latest_resume.skills|length > 8 %}
+              <span class="tag tag-purple">+{{ latest_resume.skills|length - 8 }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <a href="{{ url_for('view_resume', resume_id=latest_resume.id) }}"
+             class="btn-secondary rounded-xl px-3 py-1.5 text-xs">View</a>
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <p class="text-4xl mb-3">📂</p>
+          <p class="text-gray-400 text-sm">No resume uploaded yet.</p>
+          <a href="{{ url_for('upload_resume') }}" class="btn-primary inline-block rounded-xl px-6 py-2 text-sm mt-4">Upload Resume</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Recent Analyses -->
+      <div class="glass rounded-2xl p-6 fade-up d4">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="font-display font-bold text-lg text-purple-200">📊 Recent Analyses</h2>
+          <a href="{{ url_for('analysis_history') }}" class="text-xs text-purple-300 hover:text-purple-200">View all →</a>
+        </div>
+        {% if recent_analyses %}
+        <div class="space-y-3">
+          {% for a in recent_analyses %}
+          <a href="{{ url_for('analysis_result', analysis_id=a.id) }}"
+             class="flex items-center gap-3 p-3 rounded-xl bg-white/4 hover:bg-white/8 transition-all border border-white/6 group">
+            <div class="score-badge score-{{ a.score_color }} text-sm font-bold min-w-[52px] text-center">
+              {{ a.final_score }}%
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium truncate text-gray-200 group-hover:text-purple-200 transition-colors">
+                {{ a.job.title }} @ {{ a.job.company }}
+              </p>
+              <p class="text-xs text-gray-500">{{ a.created_at.strftime('%d %b %Y') }}</p>
+            </div>
+            <span class="text-gray-500 group-hover:text-purple-400 transition-colors">→</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+          <p class="text-gray-400 text-sm">No analyses yet.</p>
+          <a href="{{ url_for('browse_jobs') }}" class="btn-primary inline-block rounded-xl px-6 py-2 text-sm mt-4">Browse Jobs</a>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <!-- Right col -->
+    <div class="space-y-6">
+
+      <!-- Best match -->
+      {% if best_analysis %}
+      <div class="glass rounded-2xl p-6 fade-up d3">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">🏆 Best Match</h2>
+        <div class="text-center mb-3">
+          <div class="font-display font-extrabold text-4xl text-green-400">{{ best_analysis.final_score }}%</div>
+          <div class="text-xs text-gray-400 mt-1">{{ best_analysis.score_label }}</div>
+        </div>
+        <p class="text-sm text-gray-300 text-center font-medium">{{ best_analysis.job.title }}</p>
+        <p class="text-xs text-gray-500 text-center">{{ best_analysis.job.company }}</p>
+        <a href="{{ url_for('analysis_result', analysis_id=best_analysis.id) }}"
+           class="btn-primary w-full mt-4 py-2 rounded-xl text-xs font-bold text-center block">View Analysis</a>
+      </div>
+      {% endif %}
+
+      <!-- Quick actions -->
+      <div class="glass rounded-2xl p-6 fade-up d4">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">⚡ Quick Actions</h2>
+        <div class="space-y-2">
+          <a href="{{ url_for('upload_resume') }}"   class="sidebar-link text-sm">📤 Upload Resume</a>
+          <a href="{{ url_for('browse_jobs') }}"     class="sidebar-link text-sm">💼 Browse Jobs</a>
+          <a href="{{ url_for('recommendations') }}" class="sidebar-link text-sm">🎯 Get Recommendations</a>
+          <a href="{{ url_for('analysis_history') }}" class="sidebar-link text-sm">📋 Analysis History</a>
+          <a href="{{ url_for('profile') }}"         class="sidebar-link text-sm">👤 Profile</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endblock %}

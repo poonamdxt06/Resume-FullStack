@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}Upload Resume{% endblock %}
+{% block head %}
+<style>
+  .drop-zone{border:2px dashed rgba(139,92,246,.5);transition:all .3s;}
+  .drop-zone:hover,.drop-zone.dragover{border-color:#8b5cf6;background:rgba(139,92,246,.08);transform:scale(1.01);}
+  #loading-overlay{display:none;position:fixed;inset:0;background:rgba(15,12,41,.85);
+    backdrop-filter:blur(8px);z-index:1000;flex-direction:column;align-items:center;justify-content:center;}
+  #loading-overlay.active{display:flex;}
+  .loading-ring{width:64px;height:64px;border-radius:50%;border:4px solid transparent;
+    border-top-color:#6366f1;border-right-color:#8b5cf6;animation:spin 1s linear infinite;}
+</style>
+{% endblock %}
+{% block content %}
+<!-- Loading overlay -->
+<div id="loading-overlay">
+  <div class="loading-ring mb-6"></div>
+  <p class="text-white font-display font-semibold text-lg mb-2">Uploading & Extracting Resume</p>
+  <p class="text-purple-300 text-sm" id="loading-step">Reading PDF content…</p>
+  <div class="mt-4 flex gap-2">
+    <div class="w-2 h-2 rounded-full bg-purple-400 animate-bounce" style="animation-delay:0s"></div>
+    <div class="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style="animation-delay:.2s"></div>
+    <div class="w-2 h-2 rounded-full bg-violet-400 animate-bounce" style="animation-delay:.4s"></div>
+  </div>
+</div>
+
+<div class="max-w-2xl mx-auto px-4 py-12">
+  <div class="mb-8 fade-up">
+    <a href="{{ url_for('candidate_dashboard') }}" class="text-xs text-gray-400 hover:text-purple-300 transition-colors">← Dashboard</a>
+    <h1 class="font-display font-extrabold text-3xl mt-3 mb-1">Upload Resume</h1>
+    <p class="text-gray-400 text-sm">Upload your PDF resume to extract skills, keywords, and build your profile.</p>
+  </div>
+
+  <div class="glass rounded-3xl p-8 fade-up d2">
+    <form method="POST" action="{{ url_for('upload_resume') }}" enctype="multipart/form-data" id="uploadForm">
+
+      <!-- Drop Zone -->
+      <div class="mb-6">
+        <label class="block font-display font-semibold text-base mb-3 text-purple-200">📄 Select PDF Resume</label>
+        <div class="drop-zone rounded-2xl p-10 text-center cursor-pointer" id="dropZone"
+             onclick="document.getElementById('resumeFile').click()">
+          <input type="file" id="resumeFile" name="resume" accept=".pdf" class="hidden" onchange="handleFile(this)"/>
+          <div id="dropContent">
+            <div class="text-5xl mb-3">📂</div>
+            <p class="text-gray-300 font-medium mb-1">Drop your PDF here or click to browse</p>
+            <p class="text-gray-500 text-sm">PDF only • Max 10 MB</p>
+          </div>
+          <div id="fileChosen" class="hidden">
+            <div class="text-4xl mb-2">✅</div>
+            <p class="text-green-400 font-semibold text-sm" id="chosenName"></p>
+            <p class="text-gray-400 text-xs mt-1">Click to change file</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-300 text-xs mb-6">
+        <strong>ℹ️ Note:</strong> Only text-based PDFs are supported. Scanned image PDFs cannot be processed.
+        The system will extract your skills, contact info, and resume sections automatically.
+      </div>
+
+      <button type="submit" id="submitBtn"
+        class="btn-primary w-full py-3.5 rounded-2xl font-display font-bold text-base">
+        ⚡ Upload & Analyze Resume
+      </button>
+    </form>
+  </div>
+
+  <!-- Existing resumes -->
+  {% set resumes = current_user.resumes %}
+  {% if resumes %}
+  <div class="glass rounded-3xl p-6 mt-6 fade-up d3">
+    <h2 class="font-display font-bold text-base mb-4 text-purple-200">📋 Your Resumes</h2>
+    <div class="space-y-3">
+      {% for r in resumes|sort(attribute='uploaded_at', reverse=True) %}
+      <div class="flex items-center gap-3 p-3 rounded-xl bg-white/4 border border-white/6">
+        <div class="text-2xl">📄</div>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm font-medium truncate">{{ r.filename }}</p>
+          <p class="text-xs text-gray-500">{{ r.uploaded_at.strftime('%d %b %Y') }} · {{ r.skills|length }} skills</p>
+        </div>
+        <a href="{{ url_for('view_resume', resume_id=r.id) }}" class="btn-secondary rounded-xl px-3 py-1 text-xs">View</a>
+        <form method="POST" action="{{ url_for('delete_resume', resume_id=r.id) }}"
+              onsubmit="return confirm('Delete this resume?')">
+          <button class="btn-danger rounded-xl px-3 py-1 text-xs">Delete</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  const dz = document.getElementById('dropZone');
+  dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('dragover');});
+  dz.addEventListener('dragleave', ()=>dz.classList.remove('dragover'));
+  dz.addEventListener('drop', e=>{
+    e.preventDefault(); dz.classList.remove('dragover');
+    const f = e.dataTransfer.files[0];
+    if(f && f.name.toLowerCase().endsWith('.pdf')){
+      const dt = new DataTransfer(); dt.items.add(f);
+      document.getElementById('resumeFile').files = dt.files;
+      handleFile(document.getElementById('resumeFile'));
+    } else {
+      alert('Please drop a PDF file.');
+    }
+  });
+  function handleFile(inp){
+    if(inp.files[0]){
+      document.getElementById('dropContent').classList.add('hidden');
+      document.getElementById('fileChosen').classList.remove('hidden');
+      document.getElementById('chosenName').textContent = inp.files[0].name;
+    }
+  }
+  const steps = ['Reading PDF content…','Extracting text…','Detecting skills…','Saving your profile…'];
+  let si = 0;
+  document.getElementById('uploadForm').addEventListener('submit', function(e){
+    const f = document.getElementById('resumeFile').files[0];
+    if(!f){ e.preventDefault(); alert('Please select a PDF file.'); return; }
+    document.getElementById('loading-overlay').classList.add('active');
+    setInterval(()=>{ if(si<steps.length-1) document.getElementById('loading-step').textContent=steps[++si]; }, 1200);
+  });
+</script>
+{% endblock %}

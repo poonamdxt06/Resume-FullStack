@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Browse Jobs{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10">
+  <div class="mb-8 fade-up">
+    <h1 class="font-display font-extrabold text-3xl mb-1">Browse Jobs</h1>
+    <p class="text-gray-400 text-sm">{{ jobs|length }} active positions — select one to analyze your resume against it</p>
+  </div>
+
+  <!-- Search & Filter -->
+  <div class="glass rounded-2xl p-4 mb-6 fade-up d2">
+    <form method="GET" action="{{ url_for('browse_jobs') }}" class="flex flex-wrap gap-3">
+      <input type="text" name="search" value="{{ search }}" placeholder="Search by title, company…"
+             class="form-input flex-1 min-w-[200px] py-2"/>
+      <select name="type" class="form-input w-40 py-2">
+        <option value="">All Types</option>
+        {% for t in types %}
+        <option value="{{ t }}" {% if t == selected_type %}selected{% endif %}>{{ t }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn-primary rounded-xl px-5 py-2 text-sm font-semibold">Search</button>
+      {% if search or selected_type %}
+      <a href="{{ url_for('browse_jobs') }}" class="btn-secondary rounded-xl px-4 py-2 text-sm">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if jobs %}
+  <div class="grid md:grid-cols-2 gap-4">
+    {% for job in jobs %}
+    <a href="{{ url_for('job_detail', job_id=job.id) }}"
+       class="glass rounded-2xl p-6 card fade-up d3 group block">
+      <div class="flex items-start justify-between mb-3">
+        <div>
+          <h3 class="font-display font-bold text-base text-gray-100 group-hover:text-purple-200 transition-colors">{{ job.title }}</h3>
+          <p class="text-purple-300 text-sm font-medium">{{ job.company }}</p>
+        </div>
+        <span class="glass rounded-full px-3 py-1 text-xs text-gray-300 whitespace-nowrap ml-2">{{ job.employment_type }}</span>
+      </div>
+      <p class="text-gray-400 text-xs mb-3 line-clamp-2">{{ job.description[:150] }}…</p>
+      <div class="flex flex-wrap gap-1 mb-3">
+        {% for sk in job.required_skills[:5] %}
+        <span class="tag tag-blue">{{ sk }}</span>
+        {% endfor %}
+        {% if job.required_skills|length > 5 %}
+        <span class="tag tag-purple">+{{ job.required_skills|length - 5 }}</span>
+        {% endif %}
+      </div>
+      <div class="flex items-center justify-between text-xs text-gray-500">
+        <span>📍 {{ job.location }}</span>
+        <span>Posted {{ job.created_at.strftime('%d %b %Y') }}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="glass rounded-2xl p-12 text-center fade-up d3">
+    <p class="text-4xl mb-4">💼</p>
+    <p class="text-gray-300 font-semibold mb-2">No jobs found</p>
+    <p class="text-gray-400 text-sm">{% if search %}Try different search terms.{% else %}No active jobs posted yet.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

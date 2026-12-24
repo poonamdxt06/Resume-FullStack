@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}AI Resume Screening & Job Matching System{% endblock %}
+
+{% block content %}
+<main class="max-w-6xl mx-auto px-4 py-16">
+
+  <!-- Hero -->
+  <div class="text-center mb-16 fade-up">
+    <div class="inline-flex items-center gap-2 glass rounded-full px-5 py-2 mb-6 text-sm text-purple-300 font-medium">
+      <span class="w-2 h-2 bg-purple-400 rounded-full animate-pulse"></span>
+      MCA Semester IV Major Project — GLA University CDOE
+    </div>
+    <h1 class="font-display text-5xl md:text-7xl font-extrabold mb-6 leading-tight" style="text-shadow:0 0 40px rgba(139,92,246,.5)">
+      AI-Powered<br>
+      <span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+        Resume Screening
+      </span>
+    </h1>
+    <p class="text-gray-300 text-xl max-w-2xl mx-auto leading-relaxed mb-10">
+      An intelligent resume screening and job matching platform powered by
+      <strong class="text-purple-300">TF-IDF</strong>,
+      <strong class="text-indigo-300">Cosine Similarity</strong>, and
+      <strong class="text-pink-300">multi-factor NLP analysis</strong>.
+    </p>
+    <div class="flex flex-wrap justify-center gap-4">
+      <a href="{{ url_for('register') }}" class="btn-primary rounded-2xl px-8 py-4 font-display font-bold text-lg">
+        Get Started Free →
+      </a>
+      <a href="{{ url_for('login') }}" class="btn-secondary rounded-2xl px-8 py-4 font-display font-bold text-lg">
+        Login
+      </a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-16 fade-up d2">
+    {% for val, label, icon in [
+      (job_count, 'Active Jobs', '💼'),
+      (analysis_count, 'Analyses Run', '📊'),
+      ('7+', 'Job Roles', '🎯'),
+      ('100+', 'Skills Tracked', '⚡')
+    ] %}
+    <div class="glass rounded-2xl p-5 text-center card">
+      <div class="text-3xl mb-2">{{ icon }}</div>
+      <div class="font-display font-extrabold text-2xl bg-gradient-to-r from-indigo-400 to-purple-400 bg-clip-text text-transparent">{{ val }}</div>
+      <div class="text-gray-400 text-xs mt-1">{{ label }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Features grid -->
+  <div class="grid md:grid-cols-3 gap-6 mb-16">
+    {% set features = [
+      ('📄','Resume Analysis','Upload your PDF resume and extract skills, keywords, and contact information automatically.'),
+      ('🎯','ATS Score','Multi-factor scoring using TF-IDF + Cosine Similarity, skill matching, keyword coverage, and content analysis.'),
+      ('🔍','Role Detection','Automatically detect candidate profile and job role using keyword frequency analysis.'),
+      ('💼','Job Matching','Browse posted jobs and receive a detailed compatibility report for each application.'),
+      ('📈','Skill Gap Analysis','See exactly which skills you have, which are missing, and how much of the JD you cover.'),
+      ('🤖','AI Suggestions','Get structured, role-specific improvement suggestions based on actual analysis results.'),
+      ('🏆','Candidate Ranking','Recruiters can rank all applicants for a job by their computed match score.'),
+      ('📥','PDF Reports','Download detailed PDF analysis reports including scores, skills, suggestions, and learning resources.'),
+      ('📚','Learning Resources','Missing a skill? Get a direct YouTube tutorial link for each skill gap detected.'),
+    ] %}
+    {% for icon, title, desc in features %}
+    <div class="glass rounded-2xl p-6 card fade-up d3">
+      <div class="text-3xl mb-3">{{ icon }}</div>
+      <h3 class="font-display font-bold text-base mb-2 text-purple-200">{{ title }}</h3>
+      <p class="text-gray-400 text-sm leading-relaxed">{{ desc }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Demo credentials -->
+  <div class="glass rounded-3xl p-8 mb-16 fade-up d4">
+    <h2 class="font-display font-bold text-xl mb-6 text-center text-purple-200">🔑 Demo Credentials</h2>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div class="p-5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20">
+        <p class="font-display font-bold text-indigo-300 mb-3">👤 Candidate Account</p>
+        <div class="space-y-1 text-sm text-gray-300 font-mono">
+          <p>Email: <span class="text-indigo-300">candidate@demo.com</span></p>
+          <p>Password: <span class="text-indigo-300">password123</span></p>
+        </div>
+        <p class="text-xs text-gray-500 mt-3">Upload resumes, browse jobs, view analyses, download reports</p>
+      </div>
+      <div class="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20">
+        <p class="font-display font-bold text-emerald-300 mb-3">🏢 Recruiter Account</p>
+        <div class="space-y-1 text-sm text-gray-300 font-mono">
+          <p>Email: <span class="text-emerald-300">recruiter@demo.com</span></p>
+          <p>Password: <span class="text-emerald-300">password123</span></p>
+        </div>
+        <p class="text-xs text-gray-500 mt-3">Post jobs, view candidates, rank applicants, view analytics</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tech stack -->
+  <div class="text-center fade-up d5">
+    <p class="text-gray-500 text-sm mb-4">Built with</p>
+    <div class="flex flex-wrap justify-center gap-3">
+      {% for tech in ['Python','Flask','SQLite','SQLAlchemy','Scikit-learn','TF-IDF','pdfplumber','ReportLab','Chart.js','Tailwind CSS'] %}
+      <span class="glass rounded-full px-4 py-1.5 text-xs text-purple-300 font-medium">{{ tech }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+</main>
+{% endblock %}

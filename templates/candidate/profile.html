@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-10">
+  <div class="mb-8 fade-up">
+    <h1 class="font-display font-extrabold text-3xl">My Profile</h1>
+    <p class="text-gray-400 text-sm mt-1">Your account information</p>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-6">
+    <!-- Avatar + info -->
+    <div class="glass rounded-2xl p-6 text-center fade-up d2">
+      <div class="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-3xl mx-auto mb-4">
+        {{ current_user.name[0].upper() }}
+      </div>
+      <h2 class="font-display font-bold text-lg mb-1">{{ current_user.name }}</h2>
+      <p class="text-gray-400 text-sm break-all">{{ current_user.email }}</p>
+      <span class="tag tag-purple mt-3">{{ current_user.role }}</span>
+      <p class="text-xs text-gray-500 mt-3">Member since {{ current_user.created_at.strftime('%B %Y') }}</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="md:col-span-2 space-y-4 fade-up d3">
+      <div class="glass rounded-2xl p-6">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">📊 Activity Summary</h2>
+        <div class="grid grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-center">
+            <div class="font-display font-extrabold text-2xl text-indigo-400">{{ resume_count }}</div>
+            <div class="text-xs text-gray-400 mt-1">Resumes Uploaded</div>
+          </div>
+          <div class="p-4 rounded-xl bg-purple-500/10 border border-purple-500/20 text-center">
+            <div class="font-display font-extrabold text-2xl text-purple-400">{{ analysis_count }}</div>
+            <div class="text-xs text-gray-400 mt-1">Analyses Completed</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-6">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">⚡ Quick Navigation</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="{{ url_for('upload_resume') }}"    class="sidebar-link text-sm">📤 Upload Resume</a>
+          <a href="{{ url_for('browse_jobs') }}"      class="sidebar-link text-sm">💼 Browse Jobs</a>
+          <a href="{{ url_for('recommendations') }}"  class="sidebar-link text-sm">🎯 Recommendations</a>
+          <a href="{{ url_for('analysis_history') }}" class="sidebar-link text-sm">📋 History</a>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-6">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">ℹ️ System Info</h2>
+        <p class="text-xs text-gray-400 leading-relaxed">
+          This system uses <strong class="text-purple-300">TF-IDF vectorisation</strong> and
+          <strong class="text-purple-300">Cosine Similarity</strong> for resume-job text matching,
+          combined with skill extraction and keyword analysis for a multi-factor ATS score.
+          All analysis results are stored persistently in SQLite.
+        </p>
+        <p class="text-xs text-gray-500 mt-3">
+          AI-Powered Resume Screening & Job Matching System · MCA Semester IV Major Project · GLA University CDOE
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

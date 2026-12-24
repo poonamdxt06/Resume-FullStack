@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} — {{ job.company }}{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-10">
+
+  <div class="mb-8 fade-up">
+    <a href="{{ url_for('browse_jobs') }}" class="text-xs text-gray-400 hover:text-purple-300">← Back to Jobs</a>
+    <div class="flex items-start justify-between mt-3 flex-wrap gap-4">
+      <div>
+        <h1 class="font-display font-extrabold text-3xl mb-1">{{ job.title }}</h1>
+        <p class="text-purple-300 text-lg font-semibold">{{ job.company }}</p>
+      </div>
+      <span class="glass rounded-full px-4 py-1.5 text-sm text-gray-300">{{ job.employment_type }}</span>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-6">
+
+    <div class="md:col-span-2 space-y-6">
+      <!-- Description -->
+      <div class="glass rounded-2xl p-6 fade-up d2">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">📋 Job Description</h2>
+        <p class="text-gray-300 text-sm leading-relaxed whitespace-pre-line">{{ job.description }}</p>
+      </div>
+
+      <!-- Required Skills -->
+      {% if job.required_skills %}
+      <div class="glass rounded-2xl p-6 fade-up d3">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">✅ Required Skills</h2>
+        <div>{% for sk in job.required_skills %}<span class="tag tag-blue">{{ sk }}</span>{% endfor %}</div>
+      </div>
+      {% endif %}
+
+      {% if job.preferred_skills %}
+      <div class="glass rounded-2xl p-6 fade-up d3">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">⭐ Preferred Skills</h2>
+        <div>{% for sk in job.preferred_skills %}<span class="tag tag-purple">{{ sk }}</span>{% endfor %}</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="space-y-6">
+      <!-- Job Info -->
+      <div class="glass rounded-2xl p-6 fade-up d2">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">ℹ️ Details</h2>
+        <div class="space-y-3 text-sm">
+          <div><span class="text-gray-500 text-xs uppercase">Location</span><p class="text-gray-200 mt-0.5">{{ job.location }}</p></div>
+          <div><span class="text-gray-500 text-xs uppercase">Education</span><p class="text-gray-200 mt-0.5">{{ job.education_req }}</p></div>
+          <div><span class="text-gray-500 text-xs uppercase">Experience</span><p class="text-gray-200 mt-0.5">{{ job.experience_req }}</p></div>
+          <div><span class="text-gray-500 text-xs uppercase">Posted</span><p class="text-gray-200 mt-0.5">{{ job.created_at.strftime('%d %b %Y') }}</p></div>
+        </div>
+      </div>
+
+      <!-- Analyze -->
+      {% if current_user.is_candidate() %}
+      <div class="glass rounded-2xl p-6 fade-up d3">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">🎯 Analyze My Resume</h2>
+        {% if resumes %}
+        <form method="POST" action="{{ url_for('analyze') }}" data-loading="Running AI analysis…">
+          <input type="hidden" name="job_id" value="{{ job.id }}"/>
+          <div class="mb-4">
+            <label class="block text-xs text-gray-400 mb-2">Select Resume</label>
+            <select name="resume_id" class="form-input py-2 text-sm" required>
+              <option value="">-- Choose resume --</option>
+              {% for r in resumes %}
+              <option value="{{ r.id }}">{{ r.filename[:30] }}… ({{ r.uploaded_at.strftime('%d %b') }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <button type="submit" class="btn-primary w-full py-3 rounded-xl font-display font-bold text-sm">
+            ⚡ Analyze Now
+          </button>
+        </form>
+        {% else %}
+        <p class="text-gray-400 text-sm mb-4">Upload a resume first to analyze against this job.</p>
+        <a href="{{ url_for('upload_resume') }}" class="btn-primary w-full py-2.5 rounded-xl text-sm font-bold text-center block">
+          Upload Resume
+        </a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Job Recommendations{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10">
+  <div class="mb-8 fade-up">
+    <a href="{{ url_for('candidate_dashboard') }}" class="text-xs text-gray-400 hover:text-purple-300">← Dashboard</a>
+    <h1 class="font-display font-extrabold text-3xl mt-2">Job Recommendations</h1>
+    <p class="text-gray-400 text-sm mt-1">
+      Based on: <span class="text-purple-300 font-medium">{{ resume.filename }}</span>
+      · {{ resume.skills|length }} skills detected
+    </p>
+  </div>
+
+  {% if recommendations %}
+
+  <!-- Top chart -->
+  <div class="glass rounded-3xl p-6 mb-6 fade-up d2">
+    <h2 class="font-display font-bold text-base mb-4 text-purple-200">📈 Match Score Overview</h2>
+    <div style="height:180px">
+      <canvas id="recChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Recommendation cards -->
+  <div class="space-y-4">
+    {% for rec in recommendations %}
+    {% set job = rec.job %}
+    <div class="glass rounded-2xl p-6 card fade-up d{{ loop.index + 2 }}">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-3 mb-1 flex-wrap">
+            <span class="font-display font-bold text-gray-200 text-base">{{ loop.index }}. {{ job.title }}</span>
+            <span class="glass rounded-full px-3 py-0.5 text-xs text-gray-300">{{ job.employment_type }}</span>
+            {% if loop.index == 1 %}
+            <span class="bg-yellow-500/20 text-yellow-300 border border-yellow-500/30 rounded-full px-3 py-0.5 text-xs font-bold">🏆 Best Match</span>
+            {% endif %}
+          </div>
+          <p class="text-purple-300 text-sm font-medium mb-1">{{ job.company }}</p>
+          <p class="text-gray-400 text-xs mb-3">📍 {{ job.location }} · Exp: {{ job.experience_req }}</p>
+          <p class="text-gray-300 text-xs mb-3 line-clamp-2">{{ job.description[:180] }}…</p>
+
+          <!-- Matching skills -->
+          {% if rec.matching_skills %}
+          <div class="mb-2">
+            <span class="text-xs text-gray-500 mr-2">✅ Matching:</span>
+            {% for sk in rec.matching_skills[:6] %}
+            <span class="tag tag-green">{{ sk }}</span>
+            {% endfor %}
+            {% if rec.matching_skills|length > 6 %}
+            <span class="tag tag-blue">+{{ rec.matching_skills|length - 6 }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          <!-- Missing skills -->
+          {% if rec.missing_skills %}
+          <div>
+            <span class="text-xs text-gray-500 mr-2">❌ Missing:</span>
+            {% for sk in rec.missing_skills[:4] %}
+            <span class="tag tag-red">{{ sk }}</span>
+            {% endfor %}
+            {% if rec.missing_skills|length > 4 %}
+            <span class="tag tag-yellow">+{{ rec.missing_skills|length - 4 }}</span>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Score + Actions -->
+        <div class="text-center min-w-[120px]">
+          <div class="font-display font-extrabold text-4xl score-{{ 'green' if rec.final_score >= 75 else ('yellow' if rec.final_score >= 50 else ('orange' if rec.final_score >= 25 else 'red')) }}">
+            {{ rec.final_score }}%
+          </div>
+          <div class="text-xs text-gray-400 mb-1">Match Score</div>
+          <div class="progress-bar mb-3">
+            <div class="progress-fill bg-gradient-to-r from-indigo-500 to-purple-500" data-width="{{ rec.final_score }}"></div>
+          </div>
+          <div class="text-xs text-gray-400 mb-4">Skills: {{ rec.skill_coverage }}%</div>
+          <a href="{{ url_for('job_detail', job_id=job.id) }}"
+             class="btn-primary block rounded-xl py-2 text-xs font-bold mb-2">Analyze Resume</a>
+          <a href="{{ url_for('job_detail', job_id=job.id) }}"
+             class="btn-secondary block rounded-xl py-2 text-xs">View Job</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="glass rounded-3xl p-16 text-center fade-up d2">
+    <p class="text-5xl mb-4">🎯</p>
+    <h3 class="font-display font-bold text-xl mb-2">No jobs available for matching</h3>
+    <p class="text-gray-400 text-sm mb-6">No active jobs are posted yet. Check back later.</p>
+    <a href="{{ url_for('browse_jobs') }}" class="btn-primary inline-block rounded-xl px-8 py-3 font-bold">Browse Jobs</a>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  document.querySelectorAll('.progress-fill[data-width]').forEach(b=>{
+    setTimeout(()=>{ b.style.width = b.dataset.width + '%'; }, 300);
+  });
+
+  {% if recommendations %}
+  const labels = {{ recommendations | map(attribute='job') | map(attribute='title') | list | tojson }};
+  const scores = {{ recommendations | map(attribute='final_score') | list | tojson }};
+  new Chart(document.getElementById('recChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: labels.map(l => l.length > 18 ? l.slice(0,18)+'…' : l),
+      datasets: [{
+        data: scores,
+        backgroundColor: scores.map(s =>
+          s >= 75 ? 'rgba(34,197,94,.75)' :
+          s >= 50 ? 'rgba(234,179,8,.75)' :
+          s >= 25 ? 'rgba(249,115,22,.75)' : 'rgba(239,68,68,.75)'
+        ),
+        borderRadius: 6, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false },
+        tooltip: { backgroundColor: 'rgba(15,12,41,.9)', callbacks: { label: c=>` ${c.parsed.y}% match` } }
+      },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { color: 'rgba(255,255,255,.5)', callback: v=>v+'%' }, grid: { color: 'rgba(255,255,255,.05)' } },
+        x: { ticks: { color: 'rgba(255,255,255,.6)', font: { size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+  {% endif %}
+</script>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Resume Detail{% endblock %}
+{% block content %}
+<div class="max-w-5xl mx-auto px-4 py-10">
+  <div class="flex items-center justify-between mb-8 fade-up">
+    <div>
+      <a href="{{ url_for('candidate_dashboard') }}" class="text-xs text-gray-400 hover:text-purple-300">← Dashboard</a>
+      <h1 class="font-display font-extrabold text-3xl mt-2">Resume Detail</h1>
+      <p class="text-gray-400 text-sm mt-1 font-mono">{{ resume.filename }}</p>
+    </div>
+    <div class="flex gap-3">
+      <a href="{{ url_for('browse_jobs') }}" class="btn-primary rounded-xl px-5 py-2.5 text-sm font-bold">Analyze Against Job →</a>
+      <form method="POST" action="{{ url_for('delete_resume', resume_id=resume.id) }}"
+            onsubmit="return confirm('Delete this resume? All related analyses will also be deleted.')">
+        <button class="btn-danger rounded-xl px-4 py-2.5 text-sm">🗑 Delete</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="grid md:grid-cols-3 gap-6">
+    <div class="space-y-6">
+      <!-- Contact Info -->
+      <div class="glass rounded-2xl p-6 fade-up d2">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">👤 Detected Info</h2>
+        <div class="space-y-3 text-sm">
+          <div>
+            <span class="text-gray-500 text-xs uppercase tracking-wider">Name</span>
+            <p class="text-gray-200 mt-0.5">{{ resume.candidate_name }}</p>
+          </div>
+          <div>
+            <span class="text-gray-500 text-xs uppercase tracking-wider">Email</span>
+            <p class="text-gray-200 mt-0.5 break-all">{{ resume.candidate_email }}</p>
+          </div>
+          <div>
+            <span class="text-gray-500 text-xs uppercase tracking-wider">Phone</span>
+            <p class="text-gray-200 mt-0.5">{{ resume.candidate_phone }}</p>
+          </div>
+          <div>
+            <span class="text-gray-500 text-xs uppercase tracking-wider">Uploaded</span>
+            <p class="text-gray-200 mt-0.5">{{ resume.uploaded_at.strftime('%d %b %Y, %H:%M') }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="glass rounded-2xl p-6 fade-up d3">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">📊 Stats</h2>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between"><span class="text-gray-400">Skills detected</span><span class="text-indigo-400 font-bold">{{ resume.skills|length }}</span></div>
+          <div class="flex justify-between"><span class="text-gray-400">Education entries</span><span class="text-purple-400 font-bold">{{ resume.education|length }}</span></div>
+          <div class="flex justify-between"><span class="text-gray-400">Experience entries</span><span class="text-cyan-400 font-bold">{{ resume.experience|length }}</span></div>
+          <div class="flex justify-between"><span class="text-gray-400">Projects detected</span><span class="text-green-400 font-bold">{{ resume.projects|length }}</span></div>
+          <div class="flex justify-between"><span class="text-gray-400">Analyses done</span><span class="text-pink-400 font-bold">{{ analyses|length }}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="md:col-span-2 space-y-6">
+      <!-- Skills -->
+      <div class="glass rounded-2xl p-6 fade-up d2">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">⚡ Detected Skills ({{ resume.skills|length }})</h2>
+        {% if resume.skills %}
+          {% for sk in resume.skills %}
+          <span class="tag tag-blue">{{ sk }}</span>
+          {% endfor %}
+        {% else %}
+          <p class="text-gray-400 text-sm">No recognized skills detected. Ensure your resume includes technology names clearly.</p>
+        {% endif %}
+      </div>
+
+      <!-- Education -->
+      {% if resume.education %}
+      <div class="glass rounded-2xl p-6 fade-up d3">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">🎓 Education (detected)</h2>
+        {% for entry in resume.education %}
+        <p class="text-sm text-gray-300 mb-2 p-3 rounded-xl bg-white/4 border border-white/6">{{ entry }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Past analyses -->
+      {% if analyses %}
+      <div class="glass rounded-2xl p-6 fade-up d4">
+        <h2 class="font-display font-bold text-base mb-4 text-purple-200">📋 Past Analyses with this Resume</h2>
+        <table class="data-table">
+          <thead><tr><th>Job</th><th>Score</th><th>Date</th><th></th></tr></thead>
+          <tbody>
+            {% for a in analyses %}
+            <tr>
+              <td>
+                <p class="font-medium text-gray-200 text-xs">{{ a.job.title }}</p>
+                <p class="text-gray-500 text-xs">{{ a.job.company }}</p>
+              </td>
+              <td><span class="score-badge score-{{ a.score_color }}">{{ a.final_score }}%</span></td>
+              <td class="text-xs text-gray-400">{{ a.created_at.strftime('%d %b %Y') }}</td>
+              <td><a href="{{ url_for('analysis_result', analysis_id=a.id) }}" class="text-purple-300 text-xs hover:text-purple-200">View →</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
